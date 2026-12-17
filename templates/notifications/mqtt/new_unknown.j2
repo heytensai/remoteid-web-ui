@@ -1,12 +1,37 @@
 {
-  "drone": "{{ name|json_escape }}",
+  "event": "new_unknown",
+  "timestamp": "{{ timestamp }}",
   "uas_id": "{{ uas_id|json_escape }}",
-  "session": "{{ session_id[:8]|json_escape }}",
-  "altitude_m": {{ altitude if altitude is not none else 'null' }},
-  "height": {{ height if height is not none else 'null' }},
-  "height_type": "{{ height_type if height_type else ''|json_escape }}",
-  "collector_distance_m": {% if collector_distance %}{{ collector_distance }}{% else %}null{% endif %},
-  "collector_name": {% if collector_name %}"{{ collector_name|json_escape }}"{% else %}null{% endif %},
-  "collector_bearing_deg": {% if collector_bearing %}{{ collector_bearing }}{% else %}null{% endif %},
-  "timestamp": "{{ timestamp }}"
+  "name": "{{ name|json_escape }}",
+  "session_id": "{{ session_id|json_escape }}",
+  "trust_level": "unknown"
+{% if altitude is defined and altitude is not none %},
+  "altitude": {{ '%.2f' % altitude }}
+{% endif %}
+{% if height is defined and height is not none %},
+  "height": {{ '%.2f' % height }}
+{% endif %}
+{% if height_type is defined and height_type is not none %},
+  "height_type": "{{ height_type|json_escape }}"
+{% endif %}
+{% if lat is defined and lat is not none %},
+  "latitude": {{ '%.6f' % lat }}
+{% endif %}
+{% if lon is defined and lon is not none %},
+  "longitude": {{ '%.6f' % lon }}
+{% endif %}
+{% if collector_distance is defined and collector_distance is not none %},
+  "collector_distance_m": {{ '%.2f' % collector_distance }}
+{% endif %}
+{% if collector_name is defined and collector_name %},
+  "collector_name": "{{ collector_name|json_escape }}"
+{% endif %}
+{% if collector_bearing is defined and collector_bearing is not none %},
+  "collector_bearing_deg": {{ '%.0f' % collector_bearing }}
+{% endif %}
+{% if flight_url or server_url %},
+  "flight_url": "{{ (flight_url or server_url)|json_escape }}"
+{% endif %}{% if server_url %},
+  "server_url": "{{ server_url|json_escape }}"
+{% endif %}
 }

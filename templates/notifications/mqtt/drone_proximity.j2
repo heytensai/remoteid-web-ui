@@ -1,13 +1,25 @@
 {
+  "event": "drone_proximity",
+  "timestamp": "{{ timestamp }}",
   "uas_a": "{{ uas_id_a|json_escape }}",
   "name_a": "{{ name_a|json_escape }}",
   "uas_b": "{{ uas_id_b|json_escape }}",
   "name_b": "{{ name_b|json_escape }}",
-  "distance_m": {{ distance_m }},
-  "distance_str": "{{ distance_str }}",
-  "use_metric": {{ use_metric }},
-  "collector_distance_m": {% if collector_distance_a %}{{ collector_distance_a }}{% else %}null{% endif %},
-  "collector_name": {% if collector_name_a %}"{{ collector_name_a|json_escape }}"{% else %}null{% endif %},
-  "collector_bearing_deg": {% if collector_bearing_a %}{{ collector_bearing_a }}{% else %}null{% endif %},
-  "timestamp": "{{ timestamp }}"
+  "distance_m": {{ '%.2f' % distance_m }},
+  "distance_str": "{{ distance_str|json_escape }}",
+  "use_metric": {{ 'true' if use_metric else 'false' }}
+{% if collector_distance_a is defined and collector_distance_a is not none %},
+  "collector_distance_m": {{ '%.2f' % collector_distance_a }}
+{% endif %}
+{% if collector_name_a is defined and collector_name_a %},
+  "collector_name": "{{ collector_name_a|json_escape }}"
+{% endif %}
+{% if collector_bearing_a is defined and collector_bearing_a is not none %},
+  "collector_bearing_deg": {{ '%.0f' % collector_bearing_a }}
+{% endif %}
+{% if flight_url or server_url %},
+  "flight_url": "{{ (flight_url or server_url)|json_escape }}"
+{% endif %}{% if server_url %},
+  "server_url": "{{ server_url|json_escape }}"
+{% endif %}
 }
