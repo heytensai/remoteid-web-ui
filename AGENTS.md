@@ -618,7 +618,8 @@ Tests live in `tests/` with Python (`pytest`) and JavaScript (`Jest` + `jsdom`) 
 
 ### When Adding/Changing Code
 
-- **Python backend** — add or update tests in `tests/`. Key areas: config loading (`test_config.py`), database operations (`test_database.py`), API endpoints (`test_app.py`), and HTML template rendering via BeautifulSoup (`test_html.py`).
+- **Python backend** — add or update tests in `tests/`. Key areas: config loading (`test_config.py`), database operations (`test_database.py`), API endpoints (`test_app.py`), HTML template rendering via BeautifulSoup (`test_html.py`), and notification template compilation (`test_templates.py`).
+- **Notification templates** — `tests/test_templates.py` compiles every `templates/notifications/<type>/<event>.j2` against the real `_jinja_env` from `notifier.py` and guards the directory layout (valid type dirs, valid event filenames, every type covers every `VALID_EVENTS` entry). This exists because `_load_templates()` only *warns* on malformed/skipped templates at runtime, so syntax errors and layout typos are silent failures in production (see #196). Every template must be covered — do not narrow the glob.
 - **JavaScript frontend** — add or update tests in `tests/js/`. External dependencies (Leaflet, fetch, flatpickr) are mocked. Only pure functions are tested for `MapController` and `UIController` (map rendering requires a real browser).
 - **HTML template** — structural tests in `test_html.py` verify required DOM elements, local vendored asset links, CSP headers, and asset loading.
 
