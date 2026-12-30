@@ -29,7 +29,7 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
-from typing import Dict, List
+from typing import Dict, List, Set
 from urllib.parse import urlparse
 
 from jinja2 import Environment, Template, TemplateError, Undefined
@@ -461,6 +461,7 @@ class NotifierService:
         self._templates: Dict[str, Template] = {}
         self._template_mtimes: Dict[str, float] = {}
         self._template_paths: Dict[str, str] = {}
+        self._warned_missing_templates: Set[str] = set()
         self._load_templates()
 
         for nt in notifications:
@@ -536,6 +537,23 @@ class NotifierService:
         except (OSError, TemplateError) as e:
             logger.warning("Failed to reload template %s: %s", fpath, e)
 
+    def _warn_missing_template(self, key: str, event: str, target_name: str) -> None:
+        """Warn once per type/event key that a template is unavailable.
+
+        A missing template must never be a silent failure again (#196):
+        templates that failed to load at startup used to be skipped at
+        dispatch time with no log, so alerts vanished without a trace.
+        Warning once per key keeps repeated events from spamming the log.
+        """
+        if key in self._warned_missing_templates:
+            return
+        self._warned_missing_templates.add(key)
+        logger.warning(
+            "Missing template for %s — event %s will not be delivered "
+            "to target %r; check startup logs for 'Invalid template' warnings",
+            key, event, target_name,
+        )
+
     def dispatch(self, event: str, **ctx):
         """Dispatch an event to all configured targets that listen for it.
 
@@ -568,6 +586,7 @@ class NotifierService:
             self._refresh_template_if_changed(key)
             template = self._templates.get(key)
             if template is None:
+                self._warn_missing_template(key, event, nt.name)
                 continue
 
             try:

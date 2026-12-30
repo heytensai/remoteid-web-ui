@@ -2,6 +2,7 @@
 
 import base64
 import json
+import logging
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
@@ -1029,3 +1030,60 @@ class TestAltitudeInNotifications:
         payload = mock_send.call_args[0][1]
         assert "200ft AGL (4500ft MSL)" in payload
         assert "98ft AGL (328ft MSL)" in payload
+
+
+class TestMissingTemplateWarning:
+    """dispatch() must warn when a target's template is missing (#196).
+
+    Templates that fail to load at startup used to be skipped silently at
+    dispatch time, so notifications vanished with no log line anywhere.
+    """
+
+    def _make_svc_without_template(self):
+        """Build a service, then drop one template to simulate a load failure."""
+        target = NotificationTargetConfig(
+            name="ntfy-test",
+            type="ntfy",
+            webhook_url="https://ntfy.sh/test-topic",
+            events=["geozone_enter"],
+        )
+        svc = NotifierService(notifications=[target], server_url="https://example.com")
+        svc._templates.pop("ntfy/geozone_enter")
+        return svc
+
+    @patch("notifier._send_ntfy")
+    def test_missing_template_warns_and_skips(self, mock_send, caplog):
+        svc = self._make_svc_without_template()
+
+        with caplog.at_level(logging.WARNING):
+            svc.dispatch("geozone_enter", name="Drone-1", geozone_name="ZoneA")
+
+        mock_send.assert_not_called()
+        assert any("ntfy/geozone_enter" in m for m in caplog.messages)
+
+    @patch("notifier._send_ntfy")
+    def test_missing_template_warns_only_once(self, mock_send, caplog):
+        svc = self._make_svc_without_template()
+
+        with caplog.at_level(logging.WARNING):
+            svc.dispatch("geozone_enter", name="Drone-1", geozone_name="ZoneA")
+            svc.dispatch("geozone_enter", name="Drone-2", geozone_name="ZoneB")
+
+        mock_send.assert_not_called()
+        assert sum("ntfy/geozone_enter" in m for m in caplog.messages) == 1
+
+    @patch("notifier._send_ntfy")
+    def test_present_template_sends_without_warning(self, mock_send, caplog):
+        target = NotificationTargetConfig(
+            name="ntfy-test",
+            type="ntfy",
+            webhook_url="https://ntfy.sh/test-topic",
+            events=["geozone_enter"],
+        )
+        svc = NotifierService(notifications=[target], server_url="https://example.com")
+
+        with caplog.at_level(logging.WARNING):
+            svc.dispatch("geozone_enter", name="Drone-1", geozone_name="ZoneA")
+
+        mock_send.assert_called_once()
+        assert not any("Missing template" in m for m in caplog.messages)
